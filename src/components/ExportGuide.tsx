@@ -22,7 +22,7 @@ const STEPS: Record<Platform, { title: string; items: string[]; note: string }> 
         "Go to Settings → Accounts Center → Your information and permissions.",
         "Choose Export your information → Create export.",
         "Select only Messages and choose JSON format.",
-        "Wait for the download email, unzip it, and upload message_1.json (support arrives in Phase 5).",
+        "Wait for the download email, unzip it, and upload message_1.json (select multiple message_*.json files if your chat is split).",
       ],
       note: "Instagram can take a few minutes to hours to prepare your export file.",
     },

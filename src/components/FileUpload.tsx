@@ -30,7 +30,7 @@ export default function FileUpload() {
   const inputRef = useRef<HTMLInputElement>(null);
   const workerRef = useRef<Worker | null>(null);
 
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [stats, setStats] = useState<ChatStats | null>(null);
   const [isParsing, setIsParsing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,7 +42,7 @@ export default function FileUpload() {
     };
   }, []);
 
-  const processFileInWorker = (file: File) => {
+  const processFilesInWorker = (files: File[]) => {
     workerRef.current?.terminate();
 
     const worker = new Worker(
@@ -72,15 +72,16 @@ export default function FileUpload() {
       workerRef.current = null;
     };
 
-    worker.postMessage(file);
+    worker.postMessage(files);
   };
 
-  const handleFile = (file: File | undefined) => {
+  const handleFiles = (fileList: FileList | null) => {
     setError(null);
-    if (!file) return;
+    if (!fileList || fileList.length === 0) return;
 
-    if (!isValidFile(file)) {
-      setSelectedFile(null);
+    const files = Array.from(fileList);
+    if (!files.every(isValidFile)) {
+      setSelectedFiles([]);
       setStats(null);
       setError(
         "Please upload a .txt, .zip (WhatsApp), or .json (Instagram) file."
@@ -88,12 +89,12 @@ export default function FileUpload() {
       return;
     }
 
-    setSelectedFile(file);
-    processFileInWorker(file);
+    setSelectedFiles(files);
+    processFilesInWorker(files);
   };
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
-    handleFile(e.target.files?.[0]);
+    handleFiles(e.target.files);
   };
 
   const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
@@ -109,13 +110,13 @@ export default function FileUpload() {
   const handleDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragging(false);
-    handleFile(e.dataTransfer.files?.[0]);
+    handleFiles(e.dataTransfer.files);
   };
 
   const handleReset = useCallback(() => {
     workerRef.current?.terminate();
     workerRef.current = null;
-    setSelectedFile(null);
+    setSelectedFiles([]);
     setStats(null);
     setIsParsing(false);
     setError(null);
@@ -128,17 +129,24 @@ export default function FileUpload() {
     return <RecapDeck stats={stats} onClose={handleReset} />;
   }
 
+  const totalBytes = selectedFiles.reduce((sum, f) => sum + f.size, 0);
+  const displayName =
+    selectedFiles.length === 1
+      ? selectedFiles[0].name
+      : `${selectedFiles.length} files selected`;
+
   return (
     <div className="w-full max-w-md space-y-4">
       <input
         ref={inputRef}
         type="file"
         accept=".txt,.zip,.json"
+        multiple
         onChange={handleInputChange}
         className="hidden"
       />
 
-      {!selectedFile ? (
+      {selectedFiles.length === 0 ? (
         <div
           role="button"
           tabIndex={0}
@@ -165,7 +173,7 @@ export default function FileUpload() {
             or drag and drop it here
           </p>
           <p className="mt-4 rounded-full bg-zinc-800 px-3 py-1 text-xs text-zinc-300">
-            WhatsApp (.txt, .zip) · Instagram (.json)
+            WhatsApp (.txt, .zip) · Instagram (one or more .json)
           </p>
         </div>
       ) : (
@@ -173,10 +181,10 @@ export default function FileUpload() {
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="truncate text-sm font-medium text-zinc-100">
-                {selectedFile.name}
+                {displayName}
               </p>
               <p className="mt-1 text-xs text-zinc-400">
-                {formatFileSize(selectedFile.size)}
+                {formatFileSize(totalBytes)}
               </p>
             </div>
             <span className="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-400">
@@ -195,7 +203,7 @@ export default function FileUpload() {
             onClick={handleReset}
             className="w-full rounded-xl border border-zinc-700 py-2 text-sm font-medium text-zinc-200 transition hover:bg-zinc-800"
           >
-            Choose a different file
+            Choose different files
           </button>
         </div>
       )}

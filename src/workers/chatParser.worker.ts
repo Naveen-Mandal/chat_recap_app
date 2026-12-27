@@ -1,7 +1,8 @@
+import { parseInstagramFiles } from "../lib/parsers/instagram";
 import { parseWhatsApp } from "../lib/parsers/whatsapp";
 import { computeStats, type ChatStats } from "../lib/stats";
 import type { ParsedChat } from "../lib/types";
-import { readChatText } from "../lib/unzip";
+import { readChatFiles } from "../lib/unzip";
 
 export interface ParserWorkerResult {
   chat: ParsedChat;
@@ -12,28 +13,21 @@ export type ParserWorkerResponse =
   | { ok: true; data: ParserWorkerResult }
   | { ok: false; error: string };
 
-self.onmessage = async (event: MessageEvent<File>) => {
+self.onmessage = async (event: MessageEvent<File[]>) => {
   try {
-    const file = event.data;
-    const lowerName = file.name.toLowerCase();
+    const files = event.data;
+    const extracted = await readChatFiles(files);
 
-    if (lowerName.endsWith(".json")) {
-      const response: ParserWorkerResponse = {
-        ok: false,
-        error: "Instagram JSON support will be added in Phase 5.",
-      };
-      self.postMessage(response);
-      return;
-    }
-
-    const rawText = await readChatText(file);
-    const chat = parseWhatsApp(rawText);
+    const chat =
+      extracted.platform === "instagram"
+        ? parseInstagramFiles(extracted.jsonFiles)
+        : parseWhatsApp(extracted.rawText);
 
     if (chat.messages.length === 0) {
       const response: ParserWorkerResponse = {
         ok: false,
         error:
-          "No WhatsApp messages found. Make sure you uploaded an unmodified chat export.",
+          "No messages found. Make sure you uploaded an unmodified chat export.",
       };
       self.postMessage(response);
       return;
