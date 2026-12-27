@@ -1,0 +1,140 @@
+"use client";
+
+import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
+
+const ACCEPTED_EXTENSIONS = [".txt", ".zip", ".json"];
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function isValidFile(file: File): boolean {
+  const lowerName = file.name.toLowerCase();
+  return ACCEPTED_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
+}
+
+export default function FileUpload() {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const handleFile = (file: File | undefined) => {
+    setError(null);
+
+    if (!file) return;
+
+    if (!isValidFile(file)) {
+      setSelectedFile(null);
+      setError("Please upload a .txt, .zip (WhatsApp), or .json (Instagram) file.");
+      return;
+    }
+
+    setSelectedFile(file);
+    // Phase 2 hook: we will pass `file` to the parser Web Worker here.
+  };
+
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    handleFile(e.target.files?.[0]);
+  };
+
+  const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    handleFile(e.dataTransfer.files?.[0]);
+  };
+
+  const handleReset = () => {
+    setSelectedFile(null);
+    setError(null);
+    if (inputRef.current) {
+      inputRef.current.value = "";
+    }
+  };
+
+  return (
+    <div className="w-full max-w-md space-y-4">
+      <input
+        ref={inputRef}
+        type="file"
+        accept=".txt,.zip,.json"
+        onChange={handleInputChange}
+        className="hidden"
+      />
+
+      {!selectedFile ? (
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => inputRef.current?.click()}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              inputRef.current?.click();
+            }
+          }}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-8 text-center transition ${
+            isDragging
+              ? "border-emerald-400 bg-emerald-500/10"
+              : "border-zinc-700 bg-zinc-900/60 hover:border-zinc-500 hover:bg-zinc-900"
+          }`}
+        >
+          <p className="text-base font-medium text-zinc-100">
+            Tap to select your chat export
+          </p>
+          <p className="mt-1 text-sm text-zinc-400">
+            or drag and drop it here
+          </p>
+          <p className="mt-4 rounded-full bg-zinc-800 px-3 py-1 text-xs text-zinc-300">
+            WhatsApp (.txt, .zip) · Instagram (.json)
+          </p>
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-zinc-100">
+                {selectedFile.name}
+              </p>
+              <p className="mt-1 text-xs text-zinc-400">
+                {formatFileSize(selectedFile.size)}
+              </p>
+            </div>
+            <span className="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-400">
+              Ready
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleReset}
+            className="mt-4 w-full rounded-xl border border-zinc-700 py-2 text-sm font-medium text-zinc-200 transition hover:bg-zinc-800"
+          >
+            Choose a different file
+          </button>
+        </div>
+      )}
+
+      {error && (
+        <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-sm text-red-300">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
