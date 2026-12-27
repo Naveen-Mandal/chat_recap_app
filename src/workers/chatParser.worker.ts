@@ -1,9 +1,15 @@
 import { parseWhatsApp } from "../lib/parsers/whatsapp";
+import { computeStats, type ChatStats } from "../lib/stats";
 import type { ParsedChat } from "../lib/types";
 import { readChatText } from "../lib/unzip";
 
+export interface ParserWorkerResult {
+  chat: ParsedChat;
+  stats: ChatStats;
+}
+
 export type ParserWorkerResponse =
-  | { ok: true; data: ParsedChat }
+  | { ok: true; data: ParserWorkerResult }
   | { ok: false; error: string };
 
 self.onmessage = async (event: MessageEvent<File>) => {
@@ -21,9 +27,9 @@ self.onmessage = async (event: MessageEvent<File>) => {
     }
 
     const rawText = await readChatText(file);
-    const data = parseWhatsApp(rawText);
+    const chat = parseWhatsApp(rawText);
 
-    if (data.messages.length === 0) {
+    if (chat.messages.length === 0) {
       const response: ParserWorkerResponse = {
         ok: false,
         error:
@@ -33,7 +39,8 @@ self.onmessage = async (event: MessageEvent<File>) => {
       return;
     }
 
-    const response: ParserWorkerResponse = { ok: true, data };
+    const stats = computeStats(chat);
+    const response: ParserWorkerResponse = { ok: true, data: { chat, stats } };
     self.postMessage(response);
   } catch (err) {
     const message =
