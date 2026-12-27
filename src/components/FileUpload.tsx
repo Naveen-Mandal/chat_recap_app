@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -9,9 +10,10 @@ import {
 } from "react";
 import type { ChatStats } from "@/lib/stats";
 import type { ParserWorkerResponse } from "@/workers/chatParser.worker";
+import ExportGuide from "./ExportGuide";
+import RecapDeck from "./RecapDeck";
 
 const ACCEPTED_EXTENSIONS = [".txt", ".zip", ".json"];
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -24,21 +26,6 @@ function isValidFile(file: File): boolean {
   return ACCEPTED_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
 }
 
-function formatHour(hour: number): string {
-  const suffix = hour >= 12 ? "PM" : "AM";
-  const h12 = hour % 12 === 0 ? 12 : hour % 12;
-  return `${h12} ${suffix}`;
-}
-
-function formatReplyTime(minutes: number | null): string {
-  if (minutes === null) return "—";
-  if (minutes < 1) return "< 1 min";
-  if (minutes < 60) return `${Math.round(minutes)} min`;
-  const hrs = Math.floor(minutes / 60);
-  const mins = Math.round(minutes % 60);
-  return mins > 0 ? `${hrs}h ${mins}m` : `${hrs}h`;
-}
-
 export default function FileUpload() {
   const inputRef = useRef<HTMLInputElement>(null);
   const workerRef = useRef<Worker | null>(null);
@@ -49,7 +36,6 @@ export default function FileUpload() {
   const [error, setError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
-  // Clean up any running background worker if the user leaves the page
   useEffect(() => {
     return () => {
       workerRef.current?.terminate();
@@ -126,7 +112,7 @@ export default function FileUpload() {
     handleFile(e.dataTransfer.files?.[0]);
   };
 
-  const handleReset = () => {
+  const handleReset = useCallback(() => {
     workerRef.current?.terminate();
     workerRef.current = null;
     setSelectedFile(null);
@@ -136,7 +122,11 @@ export default function FileUpload() {
     if (inputRef.current) {
       inputRef.current.value = "";
     }
-  };
+  }, []);
+
+  if (stats) {
+    return <RecapDeck stats={stats} onClose={handleReset} />;
+  }
 
   return (
     <div className="w-full max-w-md space-y-4">
@@ -190,122 +180,14 @@ export default function FileUpload() {
               </p>
             </div>
             <span className="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-400">
-              {isParsing ? "Analyzing..." : stats ? "Ready" : "Selected"}
+              {isParsing ? "Building..." : "Error"}
             </span>
           </div>
 
           {isParsing && (
             <p className="text-sm text-zinc-400">
-              Crunching your chat stats on your device...
+              Building your recap slides on your device...
             </p>
-          )}
-
-          {stats && (
-            <div className="space-y-4">
-              {/* Main numbers */}
-              <div className="grid grid-cols-2 gap-3 rounded-xl bg-zinc-950/70 p-4 text-left">
-                <div>
-                  <p className="text-xs text-zinc-500">Total messages</p>
-                  <p className="mt-0.5 text-lg font-semibold text-zinc-100">
-                    {stats.totalMessages.toLocaleString()}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-zinc-500">Longest streak</p>
-                  <p className="mt-0.5 text-lg font-semibold text-zinc-100">
-                    {stats.longestStreakDays} days
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-zinc-500">Most active hour</p>
-                  <p className="mt-0.5 text-sm font-medium text-zinc-200">
-                    {formatHour(stats.mostActiveHour)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-zinc-500">Most active day</p>
-                  <p className="mt-0.5 text-sm font-medium text-zinc-200">
-                    {WEEKDAYS[stats.mostActiveWeekday]}
-                  </p>
-                </div>
-              </div>
-
-              {/* Top emojis */}
-              {stats.topEmojis.length > 0 && (
-                <div className="rounded-xl bg-zinc-950/70 p-4 text-left">
-                  <p className="text-xs font-medium text-zinc-400">
-                    Top emojis
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {stats.topEmojis.map((item) => (
-                      <span
-                        key={item.emoji}
-                        className="rounded-full bg-zinc-800 px-2.5 py-1 text-sm text-zinc-100"
-                      >
-                        {item.emoji}{" "}
-                        <span className="text-xs text-zinc-400">
-                          {item.count.toLocaleString()}
-                        </span>
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Participants breakdown */}
-              <div className="rounded-xl bg-zinc-950/70 p-4 text-left">
-                <p className="text-xs font-medium text-zinc-400">
-                  {stats.isGroup ? "Top participants" : "Breakdown"}
-                </p>
-                <div className="mt-3 space-y-3">
-                  {stats.participants.slice(0, 5).map((person) => (
-                    <div key={person.name} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="truncate font-medium text-zinc-200">
-                          {person.name}
-                        </span>
-                        <span className="shrink-0 text-zinc-400">
-                          {person.messageCount.toLocaleString()} (
-                          {person.percentage}%) · reply{" "}
-                          {formatReplyTime(person.avgReplyMinutes)}
-                        </span>
-                      </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
-                        <div
-                          className="h-full rounded-full bg-emerald-400"
-                          style={{ width: `${person.percentage}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Group awards */}
-              {stats.isGroup && stats.awards.length > 0 && (
-                <div className="rounded-xl bg-zinc-950/70 p-4 text-left">
-                  <p className="text-xs font-medium text-zinc-400">
-                    Group awards
-                  </p>
-                  <div className="mt-2 space-y-2">
-                    {stats.awards.map((award) => (
-                      <div
-                        key={award.title}
-                        className="flex items-center justify-between gap-2 text-xs"
-                      >
-                        <span className="text-zinc-400">{award.title}</span>
-                        <span className="truncate font-medium text-zinc-100">
-                          {award.winner}{" "}
-                          <span className="font-normal text-zinc-500">
-                            ({award.detail})
-                          </span>
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
           )}
 
           <button
@@ -323,6 +205,8 @@ export default function FileUpload() {
           {error}
         </p>
       )}
+
+      <ExportGuide />
     </div>
   );
 }
