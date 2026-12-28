@@ -16,6 +16,7 @@ interface InstagramRawMessage {
   share?: unknown;
   call_duration?: number;
   is_unsent?: boolean;
+  reactions?: unknown[];
 }
 
 interface InstagramExportFile {
@@ -125,11 +126,16 @@ export function parseInstagramFiles(jsonStrings: string[]): ParsedChat {
         senderSet.add(sender);
       }
 
+      const reactionCount = Array.isArray(rawMsg.reactions)
+        ? rawMsg.reactions.length
+        : 0;
+
       messages.push({
         sender: type === "system" ? "System" : sender,
         timestamp: rawMsg.timestamp_ms,
         text,
         type,
+        ...(reactionCount > 0 ? { reactionCount } : {}),
       });
     }
   }

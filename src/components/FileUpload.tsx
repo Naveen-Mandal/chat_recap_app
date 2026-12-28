@@ -8,8 +8,7 @@ import {
   type ChangeEvent,
   type DragEvent,
 } from "react";
-import type { ChatStats } from "@/lib/stats";
-import type { ParserWorkerResponse } from "@/workers/chatParser.worker";
+import type { ParserWorkerResponse, ParserWorkerResult } from "@/workers/chatParser.worker";
 import ExportGuide from "./ExportGuide";
 import RecapDeck from "./RecapDeck";
 
@@ -31,7 +30,7 @@ export default function FileUpload() {
   const workerRef = useRef<Worker | null>(null);
 
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-  const [stats, setStats] = useState<ChatStats | null>(null);
+  const [result, setResult] = useState<ParserWorkerResult | null>(null);
   const [isParsing, setIsParsing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -51,13 +50,13 @@ export default function FileUpload() {
     workerRef.current = worker;
 
     setIsParsing(true);
-    setStats(null);
+    setResult(null);
     setError(null);
 
     worker.onmessage = (event: MessageEvent<ParserWorkerResponse>) => {
       setIsParsing(false);
       if (event.data.ok) {
-        setStats(event.data.data.stats);
+        setResult(event.data.data);
       } else {
         setError(event.data.error);
       }
@@ -82,7 +81,7 @@ export default function FileUpload() {
     const files = Array.from(fileList);
     if (!files.every(isValidFile)) {
       setSelectedFiles([]);
-      setStats(null);
+      setResult(null);
       setError(
         "Please upload a .txt, .zip (WhatsApp), or .json (Instagram) file."
       );
@@ -117,7 +116,7 @@ export default function FileUpload() {
     workerRef.current?.terminate();
     workerRef.current = null;
     setSelectedFiles([]);
-    setStats(null);
+    setResult(null);
     setIsParsing(false);
     setError(null);
     if (inputRef.current) {
@@ -125,8 +124,14 @@ export default function FileUpload() {
     }
   }, []);
 
-  if (stats) {
-    return <RecapDeck stats={stats} onClose={handleReset} />;
+  if (result) {
+    return (
+      <RecapDeck
+        chat={result.chat}
+        stats={result.stats}
+        onClose={handleReset}
+      />
+    );
   }
 
   const totalBytes = selectedFiles.reduce((sum, f) => sum + f.size, 0);

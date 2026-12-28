@@ -6,6 +6,8 @@ export interface Message {
   timestamp: number;
   text: string;
   type: MessageType;
+  /** Present on Instagram exports when a message has reactions */
+  reactionCount?: number;
 }
 
 export interface ParsedChat {

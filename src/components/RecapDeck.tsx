@@ -2,9 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import type { AiSummaryResult } from "@/lib/aiSample";
 import type { ChatStats } from "@/lib/stats";
+import type { ParsedChat } from "@/lib/types";
+import AiSummaryCard from "./AiSummaryCard";
 
 interface RecapDeckProps {
+  chat: ParsedChat;
   stats: ChatStats;
   onClose: () => void;
 }
@@ -59,7 +63,13 @@ function formatReplyTime(minutes: number | null): string {
   return mins > 0 ? `${hrs}h ${mins}m` : `${hrs}h`;
 }
 
-function buildSlides(stats: ChatStats, onClose: () => void): SlideDef[] {
+function buildSlides(
+  chat: ParsedChat,
+  stats: ChatStats,
+  aiSummary: AiSummaryResult | null,
+  onAiSummary: (summary: AiSummaryResult) => void,
+  onClose: () => void
+): SlideDef[] {
   const maxHourCount = Math.max(...stats.hourlyActivity, 1);
   const topPerson = stats.participants[0];
 
@@ -335,6 +345,20 @@ function buildSlides(stats: ChatStats, onClose: () => void): SlideDef[] {
     });
   }
 
+  // Optional AI summary slide
+  slides.push({
+    id: "ai-summary",
+    gradient: "from-rose-950 via-zinc-950 to-zinc-950",
+    content: (
+      <AiSummaryCard
+        chat={chat}
+        stats={stats}
+        result={aiSummary}
+        onResult={onAiSummary}
+      />
+    ),
+  });
+
   // Outro summary card
   slides.push({
     id: "summary",
@@ -394,10 +418,12 @@ function buildSlides(stats: ChatStats, onClose: () => void): SlideDef[] {
   return slides;
 }
 
-export default function RecapDeck({ stats, onClose }: RecapDeckProps) {
+export default function RecapDeck({ chat, stats, onClose }: RecapDeckProps) {
+  const [aiSummary, setAiSummary] = useState<AiSummaryResult | null>(null);
+
   const slides = useMemo(
-    () => buildSlides(stats, onClose),
-    [stats, onClose]
+    () => buildSlides(chat, stats, aiSummary, setAiSummary, onClose),
+    [chat, stats, aiSummary, onClose]
   );
 
   // Keep slide index and animation direction in one state object so they stay in sync
