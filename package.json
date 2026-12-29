@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "fflate": "^0.8.4",
+    "html-to-image": "^2.3.75",
     "motion": "^15.0.3",
     "next": "16.5.3",
     "react": "19.3.1",

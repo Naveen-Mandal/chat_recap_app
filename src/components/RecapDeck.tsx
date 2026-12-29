@@ -6,6 +6,7 @@ import type { AiSummaryResult } from "@/lib/aiSample";
 import type { ChatStats } from "@/lib/stats";
 import type { ParsedChat } from "@/lib/types";
 import AiSummaryCard from "./AiSummaryCard";
+import SummaryShareCard from "./SummaryShareCard";
 
 interface RecapDeckProps {
   chat: ParsedChat;
@@ -359,59 +360,16 @@ function buildSlides(
     ),
   });
 
-  // Outro summary card
+  // Outro shareable summary card
   slides.push({
     id: "summary",
     gradient: "from-zinc-900 via-zinc-950 to-emerald-950",
     content: (
-      <div className="w-full space-y-6 text-center">
-        <p className="text-xs font-semibold uppercase tracking-widest text-emerald-300">
-          Your chat snapshot
-        </p>
-        <div className="grid grid-cols-2 gap-3 rounded-2xl border border-white/10 bg-white/5 p-5 text-left">
-          <div>
-            <p className="text-xs text-zinc-400">Messages</p>
-            <p className="text-xl font-bold text-white">
-              {stats.totalMessages.toLocaleString()}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-zinc-400">Streak</p>
-            <p className="text-xl font-bold text-white">
-              {stats.longestStreakDays} days
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-zinc-400">Peak hour</p>
-            <p className="text-base font-semibold text-white">
-              {formatHour(stats.mostActiveHour)}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-zinc-400">Top emoji</p>
-            <p className="text-2xl">{stats.topEmojis[0]?.emoji ?? "—"}</p>
-          </div>
-          {topPerson && (
-            <div className="col-span-2 border-t border-white/10 pt-3">
-              <p className="text-xs text-zinc-400">Top texter</p>
-              <p className="truncate text-base font-semibold text-emerald-300">
-                {topPerson.name} ({topPerson.percentage}%)
-              </p>
-            </div>
-          )}
-        </div>
-
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onClose();
-          }}
-          className="w-full rounded-xl bg-emerald-500 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400"
-        >
-          Analyze another chat
-        </button>
-      </div>
+      <SummaryShareCard
+        stats={stats}
+        aiSummary={aiSummary}
+        onClose={onClose}
+      />
     ),
   });
 

@@ -172,7 +172,10 @@ export async function POST(req: Request) {
 
       return NextResponse.json(
         {
-          error: `AI service error (${geminiRes.status}, model: ${model})${apiReason ? `: ${apiReason}` : ". Please try again shortly."}`,
+          error:
+            geminiRes.status === 429
+              ? "AI quota limit reached right now. Please try again shortly."
+              : "AI service returned an error. Please try again shortly.",
         },
         { status: 502 }
       );

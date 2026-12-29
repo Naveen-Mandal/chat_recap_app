@@ -13,6 +13,7 @@ import ExportGuide from "./ExportGuide";
 import RecapDeck from "./RecapDeck";
 
 const ACCEPTED_EXTENSIONS = [".txt", ".zip", ".json"];
+const MAX_RECOMMENDED_BYTES = 50 * 1024 * 1024; // 50 MB
 
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -84,6 +85,16 @@ export default function FileUpload() {
       setResult(null);
       setError(
         "Please upload a .txt, .zip (WhatsApp), or .json (Instagram) file."
+      );
+      return;
+    }
+
+    const totalSize = files.reduce((sum, f) => sum + f.size, 0);
+    if (totalSize > MAX_RECOMMENDED_BYTES) {
+      setSelectedFiles([]);
+      setResult(null);
+      setError(
+        "This export is over 50 MB. Export without media (WhatsApp) or upload only the message_*.json files (Instagram)."
       );
       return;
     }
