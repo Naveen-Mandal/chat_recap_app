@@ -57,12 +57,14 @@ export default function PrivacyPage() {
 
         <section className="space-y-2 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
           <h2 className="text-base font-semibold text-white">
-            3. Storage &amp; logging
+            3. Storage, logging &amp; analytics
           </h2>
           <p className="text-sm leading-relaxed text-zinc-300">
             We do not create accounts, do not save your chats in a database, and
             do not log message text on our server. Generated recap images are
-            created locally in your browser.
+            created locally in your browser. We use cookie-free Vercel Web
+            Analytics solely to count anonymous page views and traffic sources
+            (never chat content, names, or files).
           </p>
         </section>
 

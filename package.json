@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "fflate": "^0.8.4",
     "html-to-image": "^2.3.75",
     "motion": "^15.0.3",
